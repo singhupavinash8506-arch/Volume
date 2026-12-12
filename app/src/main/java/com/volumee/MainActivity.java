@@ -4,48 +4,47 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private TextView status, button;
+    private TextView status, button, batteryBtn;
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
 
-        FrameLayout frame = new FrameLayout(this);
-        frame.setFitsSystemWindows(true);
+        ScrollView scroll = new ScrollView(this);          // small screens on old phones
+        scroll.setFillViewport(true);
+        scroll.setFitsSystemWindows(true);
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setGravity(Gravity.CENTER);
         col.setPadding(dp(28), dp(28), dp(28), dp(28));
-        frame.addView(col, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER));
+        scroll.addView(col, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_launcher);
-        col.addView(logo, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        col.addView(logo, new LinearLayout.LayoutParams(dp(88), dp(88)));
 
         TextView title = text("Volumee", 30, 0xFFFFFFFF);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setPadding(0, dp(16), 0, dp(4));
+        title.setPadding(0, dp(14), 0, dp(4));
         col.addView(title);
 
-        TextView sub = text("Floating volume slider. Switches to call volume "
-                + "automatically during phone, WhatsApp and Telegram calls.", 14, 0xFF9CA3AF);
-        sub.setPadding(0, 0, 0, dp(28));
+        TextView sub = text("Floating volume button. Change Media, Call, Bluetooth, Ring and Alarm "
+                + "volume, or all of them at once.", 14, 0xFF9CA3AF);
+        sub.setPadding(0, 0, 0, dp(24));
         col.addView(sub);
 
         status = text("", 14, 0xFFE5E7EB);
@@ -57,22 +56,49 @@ public class MainActivity extends Activity {
         col.addView(status, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        button = text("", 16, 0xFFFFFFFF);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        button.setClickable(true);
+        button = pill("", true);
         button.setOnClickListener(v -> onButton());
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(54));
-        blp.topMargin = dp(20);
-        col.addView(button, blp);
+        col.addView(button, pillLp(20));
 
-        TextView foot = text("Tap the button to open the slider, swipe to change volume.\n"
-                + "Drag it to move. Long-press it to close.\n"
+        // Extra switches that Xiaomi / Redmi / POCO, Realme / OPPO / OnePlus and Vivo hide in their own settings.
+        if (Compat.needsExtraSteps()) {
+            TextView hint = text("On " + Build.MANUFACTURER + " phones, also turn these on "
+                    + "so the button shows and isn't closed by the phone:", 13, 0xFF9CA3AF);
+            hint.setPadding(0, dp(22), 0, 0);
+            col.addView(hint);
+            if (Compat.isXiaomi()) {
+                TextView pop = pill("Allow pop-up / floating windows", false);
+                pop.setOnClickListener(v -> {
+                    Compat.openOtherPermissions(this);
+                    Toast.makeText(this, "Turn on \"Display pop-up windows while running in the background\" "
+                            + "and \"Display pop-up window\"", Toast.LENGTH_LONG).show();
+                });
+                col.addView(pop, pillLp(12));
+            }
+            TextView auto = pill("Allow autostart", false);
+            auto.setOnClickListener(v -> {
+                Compat.openAutostart(this);
+                Toast.makeText(this, "Turn on Volumee", Toast.LENGTH_SHORT).show();
+            });
+            col.addView(auto, pillLp(12));
+        }
+        if (Build.VERSION.SDK_INT >= 23) {
+            batteryBtn = pill("Don't restrict battery", false);
+            batteryBtn.setOnClickListener(v -> {
+                Compat.openBatterySettings(this);
+                Toast.makeText(this, "Choose \"No restrictions\" / \"Don't optimise\"", Toast.LENGTH_LONG).show();
+            });
+            col.addView(batteryBtn, pillLp(12));
+        }
+
+        TextView foot = text("Tap the button to open the slider, swipe up or down to change volume. "
+                + "Use the small icons to pick Media, Call, Bluetooth, Ring, Alarm or All.\n"
+                + "Drag the button anywhere; it stays where you leave it. Long-press it to close.\n"
                 + "Works fully offline: no internet permission.", 12, 0xFF6B7280);
         foot.setPadding(0, dp(24), 0, 0);
         col.addView(foot);
 
-        setContentView(frame);
+        setContentView(scroll);
     }
 
     private TextView text(String s, int sp, int color) {
@@ -85,15 +111,36 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    private TextView pill(String s, boolean main) {
+        TextView t = text(s, main ? 16 : 14, 0xFFFFFFFF);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setClickable(true);
+        if (!main) {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(0xFF262A36);
+            g.setCornerRadius(dp(23));
+            t.setBackground(g);
+        }
+        return t;
+    }
+
+    private LinearLayout.LayoutParams pillLp(int topDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        lp.topMargin = dp(topDp);
+        return lp;
+    }
+
     @Override protected void onResume() {
         super.onResume();
         render();
     }
 
     private void render() {
+        boolean can = Compat.canDrawOverlays(this);
         boolean on = FloatService.running;
-        if (!canDraw()) {
-            status.setText("One-time step: allow \"Display over other apps\" so the button can float.");
+        if (!can) {
+            status.setText("One-time step: allow \"Display over other apps\" (\"Floating window\" on "
+                    + "Xiaomi / Realme) so the button can float.");
             button.setText("Allow permission");
         } else if (on) {
             status.setText("Volumee is running.");
@@ -102,23 +149,20 @@ public class MainActivity extends Activity {
             status.setText("Ready.");
             button.setText("Start");
         }
-        GradientDrawable g = on && canDraw()
-                ? new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                        new int[]{0xFF374151, 0xFF374151})
-                : new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                        new int[]{0xFF6366F1, 0xFF7C3AED});
-        g.setCornerRadius(dp(27));
+        GradientDrawable g = on && can
+                ? new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF374151, 0xFF374151})
+                : new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF6366F1, 0xFF7C3AED});
+        g.setCornerRadius(dp(25));
         button.setBackground(g);
-    }
-
-    private boolean canDraw() {
-        return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
+        if (batteryBtn != null) {
+            boolean ok = Compat.ignoresBatteryOptimizations(this);
+            batteryBtn.setText(ok ? "Battery: not restricted ✓" : "Don't restrict battery");
+        }
     }
 
     private void onButton() {
-        if (!canDraw()) {
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getPackageName())));
+        if (!Compat.canDrawOverlays(this)) {
+            Compat.openOverlaySettings(this);
             return;
         }
         Intent i = new Intent(this, FloatService.class);
@@ -128,7 +172,12 @@ public class MainActivity extends Activity {
             render();
             return;
         }
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not start: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
         moveTaskToBack(true);
     }
 }

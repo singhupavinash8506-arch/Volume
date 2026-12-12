@@ -30,8 +30,8 @@ public class VolumeSlider extends View {
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
-    private final float radius;
-    private final int iconSize;
+    private final float maxRadius;
+    private final int maxIcon;
     private final PorterDuffColorFilter iconLight =
             new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
     private final PorterDuffColorFilter iconDark =
@@ -48,11 +48,10 @@ public class VolumeSlider extends View {
     public VolumeSlider(Context c) {
         super(c);
         float d = c.getResources().getDisplayMetrics().density;
-        radius = 22 * d;
-        iconSize = (int) (22 * d);
+        maxRadius = 22 * d;
+        maxIcon = (int) (22 * d);
         trackPaint.setColor(0xE6202230);
         fillPaint.setColor(0xFFF1F1FF);
-        setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
     public void setListener(Listener l) { listener = l; }
@@ -94,6 +93,8 @@ public class VolumeSlider extends View {
 
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight();
+        float radius = Math.min(maxRadius, w / 2f);
+        int iconSize = (int) Math.min(maxIcon, w * 0.5f);
         rect.set(0, 0, w, h);
         c.drawRoundRect(rect, radius, radius, trackPaint);
 
