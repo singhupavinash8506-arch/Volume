@@ -9,6 +9,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.VOLUMEE_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -17,20 +19,33 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-33'
-      - uses: gradle/actions/setup-gradle@v3
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.4
-      - run: gradle assembleDebug --no-daemon
+          gradle-version: '8.13'
+
+      # Optional: a stable signing key stored in repository secrets, so new
+      # versions install as updates over old ones.
+      - name: Decode signing key
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/volumee.jks"
+          echo "VOLUMEE_KEYSTORE_FILE=$RUNNER_TEMP/volumee.jks" >> "$GITHUB_ENV"
+      - run: gradle assembleRelease --no-daemon
+        env:
+          VOLUMEE_KEYSTORE_PASSWORD: ${{ secrets.VOLUMEE_KEYSTORE_PASSWORD }}
+          VOLUMEE_KEY_ALIAS: ${{ secrets.VOLUMEE_KEY_ALIAS }}
+          VOLUMEE_KEY_PASSWORD: ${{ secrets.VOLUMEE_KEY_PASSWORD }}
+
+      - run: cp app/build/outputs/apk/release/app-release.apk Volumee.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: VolumeFloat-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-      - run: cp app/build/outputs/apk/debug/app-debug.apk VolumeFloat.apk
+          name: Volumee-apk
+          path: Volumee.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: VolumeFloat build ${{ github.run_number }}
+          name: Volumee build ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           make_latest: true
-          files: VolumeFloat.apk
+          files: Volumee.apk

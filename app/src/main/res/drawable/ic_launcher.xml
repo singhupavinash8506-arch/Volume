@@ -1,0 +1,12 @@
+<!-- Launcher icon for Android 5.0 to 7.1: round indigo badge with a speaker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF4F46E5"
+        android:pathData="M54,4a50,50 0 1,1 0,100a50,50 0 1,1 0,-100z" />
+    <group android:scaleX="2.6" android:scaleY="2.6"
+        android:translateX="22.8" android:translateY="22.8">
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z" />
+    </group>
+</vector>
